@@ -1,6 +1,8 @@
 # ShellPort
 
-Temporary HTTP API for sessions and file uploads. Command execution is pending.
+Give AI agents temporary access to your machines to configure software, troubleshoot issues, and automate tasks through an authenticated HTTP API.
+
+**You decide when access starts and when it ends.**
 
 ## Build and run
 
@@ -26,7 +28,7 @@ Use a dedicated upload directory. Files may have any extension or none. Each sta
 
 Each session accepts one internal task at a time and keeps only the latest result. IDs must increase within a session. Deletion and shutdown signal cancellation and wait for active tasks to finish. Every successful `Begin` must have a matching `Finish`, including after cancellation.
 
-`GET /session/{id}/exec` returns the latest result or `404` if none exists. `POST /session/{id}/exec` checks the request and session state. A valid, non-conflicting request returns `501 Not Implemented` without starting a task, consuming the ID or replacing the result.
+`POST /session/{id}/exec` runs a command and returns its result. `GET /session/{id}/exec` returns the latest execution state or `404` if none exists.
 
 ## Source map
 
@@ -36,7 +38,7 @@ Each session accepts one internal task at a time and keeps only the latest resul
 | `internal/api/` | HTTP server and route registration |
 | `internal/response/` | Shared JSON responses and errors |
 | `internal/auth/` | Token generation and validation |
-| `internal/execution/` | Execution handlers and contracts. Execution is pending. |
+| `internal/execution/` | Command execution and result handling |
 | `internal/session/` | Session handlers and in-memory state |
 | `internal/upload/` | Upload handler, multipart validation and file storage |
 | `integration/` | Binary startup and shutdown tests |
