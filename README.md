@@ -61,6 +61,10 @@ Use a new `X.Y.Z` version without the `v` prefix. The target checks that HEAD ma
 
 ## Agent skill
 
-For OpenCode, copy `skills/shellport` into `~/.config/opencode/skills/`.
+Install the ShellPort skill for your AI agent:
+
+```sh
+npx skills add user0608/shellport@shellport
+```
 
 [Agent skill and API reference](skills/shellport/SKILL.md)
