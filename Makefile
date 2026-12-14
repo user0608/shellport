@@ -4,7 +4,7 @@ LINUX := shellport-linux-amd64
 WINDOWS := shellport-windows-amd64.exe
 PACKAGE := shellport_$(VERSION)_amd64.deb
 
-.PHONY: build run test coverage install clean release build-all linux windows deb checksums
+.PHONY: build run test coverage install clean release publish build-all linux windows deb checksums
 
 build:
 	go build $(FLAGS) -o shellport .
@@ -49,6 +49,17 @@ checksums: build-all deb
 
 release: test
 	$(MAKE) checksums
+
+publish:
+	@test "$(origin VERSION)" = 'command line' && printf '%s\n' "$$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$$' || \
+		{ echo 'Usage: make publish VERSION=X.Y.Z' >&2; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo 'Commit changes before publishing.' >&2; exit 1; }
+	@git fetch --no-tags origin refs/heads/master
+	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse FETCH_HEAD)" || \
+		{ echo 'Publish from the current origin/master commit.' >&2; exit 1; }
+	@tag=$$(git ls-remote --refs origin "refs/tags/v$$VERSION") || exit 1; \
+		test -z "$$tag" || { echo "Tag v$$VERSION already exists on origin." >&2; exit 1; }
+	git push origin "HEAD:refs/tags/v$$VERSION"
 
 clean:
 	rm -rf dist shellport

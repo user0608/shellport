@@ -49,6 +49,14 @@ make release VERSION=0.1.0
 
 Requires `dpkg-deb` and `sha256sum`. Writes Linux and Windows AMD64 binaries, an AMD64 Debian package, and `checksums.txt` to `dist/`.
 
+To publish a new version, commit and push to `master`, then run from a clean checkout:
+
+```sh
+make publish VERSION=0.1.1
+```
+
+Use a new `X.Y.Z` version without the `v` prefix. The target checks that HEAD matches `origin/master` and creates the remote tag `vX.Y.Z`. GitHub Actions runs `make release`, verifies the checksums, and publishes all four files with generated release notes. Check the **Release** workflow in Actions for the result. If a build fails, rerun the failed jobs for that tag.
+
 ## Agent skill
 
 For OpenCode, copy `skills/shellport` into `~/.config/opencode/skills/`.
