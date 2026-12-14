@@ -46,12 +46,14 @@ func (h Handler) Post(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusNotFound, "Session not found")
 		return
 	}
-	if !s.CanStart(req.ID) {
+	ctx, ok := s.Begin(r.Context(), req.ID)
+	if !ok {
 		response.Error(w, http.StatusConflict, "Session busy or stale exec_id")
 		return
 	}
 
-	result, err := Execute(r.Context(), req)
+	result, err := Execute(ctx, req)
+	s.Finish(result)
 
 	if err != nil {
 		switch result.Status {

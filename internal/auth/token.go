@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
+	"strings"
 )
 
 type Token string
@@ -18,5 +19,6 @@ func (t Token) Valid(values []string) bool {
 	if t == "" || len(values) != 1 {
 		return false
 	}
-	return subtle.ConstantTimeCompare([]byte(values[0]), []byte("Bearer "+t)) == 1
+	provided := strings.TrimPrefix(values[0], "Bearer ")
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(t)) == 1
 }

@@ -5,10 +5,14 @@ import "testing"
 func TestAuthentication(t *testing.T) {
 	token := NewToken()
 	valid := "Bearer " + string(token)
-	if !token.Valid([]string{valid}) {
+	if !token.Valid([]string{valid}) || !token.Valid([]string{string(token)}) {
 		t.Fatal("rejected valid token")
 	}
-	for _, values := range [][]string{nil, {"Bearer invalid"}, {string(token)}, {valid, valid}, {"Bearer " + string(NewToken())}} {
+	wrong := string(NewToken())
+	for _, values := range [][]string{
+		nil, {""}, {"Bearer "}, {wrong}, {"Bearer " + wrong},
+		{valid, valid}, {string(token), valid}, {"Bearer " + valid}, {"Basic " + string(token)},
+	} {
 		if token.Valid(values) {
 			t.Fatal("accepted invalid credentials")
 		}

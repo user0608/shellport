@@ -18,7 +18,7 @@ Run with explicit defaults:
 ./shellport --port 18080 --bind 127.0.0.1 --dir .
 ```
 
-Use a dedicated upload directory. Files may have any extension or none. Each start prints a fresh bearer token. Ctrl+C closes sessions and invalidates the token. Uploaded files remain.
+Use a dedicated upload directory. Files may have any extension or none. Each start prints a fresh token. Send it on every request as `Authorization: <token>` or `Authorization: Bearer <token>`. Ctrl+C closes sessions and invalidates the token. Uploaded files remain.
 
 ## Sessions
 

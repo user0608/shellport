@@ -34,7 +34,7 @@ func TestSessionTaskState(t *testing.T) {
 			t.Fatal(w.Code, w.Body)
 		}
 	}
-	const next = `{"exec_id":2,"command":"example"}`
+	const next = `{"exec_id":2,"command":"go version"}`
 	if w := call(a, "POST", path+"/exec", next); w.Code != 409 {
 		t.Fatal(w.Code)
 	}
@@ -42,27 +42,38 @@ func TestSessionTaskState(t *testing.T) {
 	if w := call(a, "POST", path+"/exec", `{"exec_id":1,"command":"example"}`); w.Code != 409 {
 		t.Fatal(w.Code)
 	}
-	if w := call(a, "POST", path+"/exec", next); w.Code != 501 || !s.CanStart(2) {
-		t.Fatal(w.Code)
+	if w := call(a, "POST", path+"/exec", next); w.Code != 200 || !strings.Contains(w.Body.String(), `"status":"success"`) {
+		t.Fatal(w.Code, w.Body)
 	}
-	if w := call(a, "GET", path+"/exec", ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"status":"success"`) {
+	if w := call(a, "GET", path+"/exec", ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"exec_id":2`) {
 		t.Fatal(w.Code, w.Body)
 	}
 }
 
 func TestSessionAndExecutionRoutes(t *testing.T) {
-	const query = `{"exec_id":1,"command":"pwd"}`
+	const query = `{"exec_id":1,"command":"go version"}`
 	a := fixture(t)
 	path := sessionPath(t, a)
 	exec := path + "/exec"
-	for range 2 {
-		w := call(a, "POST", exec, query)
-		if w.Code != 501 || strings.TrimSpace(w.Body.String()) != `{"error":"Execution not implemented"}` {
-			t.Fatalf("%d: %s", w.Code, w.Body)
-		}
-	}
 	if w := call(a, "GET", exec, ""); w.Code != 404 || !strings.Contains(w.Body.String(), "No execution found") {
 		t.Fatal(w.Body)
+	}
+	post := call(a, "POST", exec, query)
+	if post.Code != 200 || !strings.Contains(post.Body.String(), `"status":"success"`) {
+		t.Fatal(post.Code, post.Body)
+	}
+	if w := call(a, "GET", exec, ""); w.Code != 200 || w.Body.String() != post.Body.String() {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := call(a, "POST", exec, query); w.Code != 409 {
+		t.Fatal(w.Code, w.Body)
+	}
+	failed := call(a, "POST", exec, `{"exec_id":2,"command":"go version -invalid-flag"}`)
+	if failed.Code != 200 || !strings.Contains(failed.Body.String(), `"status":"failed"`) {
+		t.Fatal(failed.Code, failed.Body)
+	}
+	if w := call(a, "GET", exec, ""); w.Code != 200 || w.Body.String() != failed.Body.String() {
+		t.Fatal(w.Code, w.Body)
 	}
 	if w := call(a, "GET", "/session", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "idle") {
 		t.Fatal(w.Body)
