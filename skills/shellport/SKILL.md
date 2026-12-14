@@ -9,6 +9,7 @@ description: Use the ShellPort HTTP API to manage sessions, run commands, retrie
 
 The default URL is `http://127.0.0.1:18080`. Use the address printed at startup if it differs.
 Each restart generates a new token.
+The token is ephemeral and regenerated on each restart; no long-term secret management is required.
 Send exactly one header on every request: `Authorization: <token>` or `Authorization: Bearer <token>`.
 
 ## HTTP reference
