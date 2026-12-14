@@ -22,7 +22,11 @@ Run with explicit defaults:
 
 Use a dedicated upload directory. Files may have any extension or none. Each start prints a fresh token. Send it on every request as `Authorization: <token>` or `Authorization: Bearer <token>`. Ctrl+C closes sessions and invalidates the token. Uploaded files remain.
 
+ShellPort logs each command once (up to 120 characters), then its status, exit code and duration. Use `-v` or `--verbose` for untruncated commands. Both modes hide common credential patterns, but other sensitive arguments may appear. Use `-V` or `--version` to print the version.
+
 ## Sessions
+
+Commands run without interactive input: stdin returns EOF and the operator's terminal is not inherited. There is no execution deadline by default. Start ShellPort with `--timeout 30m` to limit each command to 30 minutes (`0` disables the limit). A timeout returns HTTP `504` and leaves the session available. `DELETE /session/{id}` cancels active work and removes the session.
 
 `POST /session` creates an in-memory session. Reuse its `session_id` until you delete it. `GET /session` lists sessions as `idle` or `running`.
 

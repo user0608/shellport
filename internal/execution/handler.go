@@ -1,18 +1,22 @@
 package execution
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"os/exec"
+	"time"
 
 	"shellport/internal/response"
 	"shellport/internal/session"
 )
 
 type Handler struct {
-	Store *session.Store
+	Store   *session.Store
+	Timeout time.Duration
 }
 
 func (h Handler) Get(w http.ResponseWriter, r *http.Request) {
@@ -52,7 +56,14 @@ func (h Handler) Post(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := Execute(ctx, req)
+	if h.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, h.Timeout)
+		defer cancel()
+	}
+	id := r.PathValue("id")
+	logger := slog.With("session", id[:min(8, len(id))])
+	result, err := execute(ctx, req, logger)
 	s.Finish(result)
 
 	if err != nil {

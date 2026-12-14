@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"os"
+	"time"
 
 	"shellport/internal/execution"
 	"shellport/internal/response"
@@ -10,10 +11,10 @@ import (
 	"shellport/internal/upload"
 )
 
-func routes(store *session.Store, root *os.Root) *http.ServeMux {
+func routes(store *session.Store, root *os.Root, timeout time.Duration) *http.ServeMux {
 	mux := http.NewServeMux()
 	sessions := session.Handler{Store: store}
-	executions := execution.Handler{Store: store}
+	executions := execution.Handler{Store: store, Timeout: timeout}
 	uploads := upload.Handler{Root: root}
 
 	mux.HandleFunc("POST /session", sessions.Create)

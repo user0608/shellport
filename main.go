@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net"
 	"os"
 	"os/signal"
@@ -34,10 +35,18 @@ func run() error {
 	for _, name := range []string{"dir", "d"} {
 		flag.StringVar(&dir, name, ".", "Upload directory")
 	}
+	timeout := flag.Duration("timeout", 0, "Maximum runtime per command, e.g. 30m (0 disables)")
 	var showVersion bool
 	flag.BoolVar(&showVersion, "version", false, "Print version and exit")
-	flag.BoolVar(&showVersion, "v", false, "Print version and exit")
+	flag.BoolVar(&showVersion, "V", false, "Print version and exit")
+	var verbose bool
+	for _, name := range []string{"verbose", "v"} {
+		flag.BoolVar(&verbose, name, false, "Log commands without the 120-character limit")
+	}
 	flag.Parse()
+	if *timeout < 0 {
+		return fmt.Errorf("--timeout cannot be negative")
+	}
 	if showVersion {
 		fmt.Println("ShellPort", version)
 		return nil
@@ -46,8 +55,11 @@ func run() error {
 		flag.Usage()
 		os.Exit(2)
 	}
+	if verbose {
+		slog.SetLogLoggerLevel(slog.LevelDebug)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	address := net.JoinHostPort(bind, strconv.Itoa(port))
-	return api.Serve(ctx, address, dir, version)
+	return api.Serve(ctx, address, dir, version, *timeout)
 }

@@ -3,7 +3,9 @@ package execution
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 
@@ -38,7 +40,34 @@ type Snapshot struct {
 	Busy bool
 }
 
+// Hide the remainder after a credential marker, including quoted or multiword values.
+var credentialMarker = regexp.MustCompile(`(?i)\b(?:authorization|bearer|[\w-]*(?:token|password|passwd|secret|api[-_]?key))\b["']?[:=\s]|://[^/\s@]+@|\b[0-9a-f]{64}\b`)
+
+func commandPreview(command string, verbose bool) string {
+	if match := credentialMarker.FindStringIndex(command); match != nil {
+		command = command[:match[0]] + "[redacted]"
+	}
+	if !verbose {
+		const limit = 120
+		var end, count int
+		for i := range command {
+			if count == limit-3 {
+				end = i
+			}
+			if count == limit {
+				return command[:end] + "..."
+			}
+			count++
+		}
+	}
+	return command
+}
+
 func Execute(ctx context.Context, req Request) (Result, error) {
+	return execute(ctx, req, slog.Default())
+}
+
+func execute(ctx context.Context, req Request, logger *slog.Logger) (Result, error) {
 	result := Result{
 		ID: req.ID,
 	}
@@ -62,9 +91,15 @@ func Execute(ctx context.Context, req Request) (Result, error) {
 		return result, ErrInvalidRequest
 	}
 
+	logger = logger.With("exec_id", req.ID)
+	preview := commandPreview(req.Command, logger.Enabled(ctx, slog.LevelDebug))
+	logger.InfoContext(ctx, "execution", "status", "starting", "command", preview)
 	start := time.Now()
 
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+	// Nil Stdin supplies EOF. Also prevent inheriting the operator's terminal.
+	configureTerminal(cmd)
+	cmd.WaitDelay = 2 * time.Second // Bound waits for inherited output pipes after exit.
 
 	output, err := cmd.CombinedOutput()
 
@@ -94,9 +129,18 @@ func Execute(ctx context.Context, req Request) (Result, error) {
 		result.Status = StatusFailed
 	}
 
+	level := slog.LevelInfo
 	if err != nil {
 		result.Error = err.Error()
+		level = slog.LevelError
+		if result.Status == StatusCanceled || result.Status == StatusTimeout {
+			level = slog.LevelWarn
+		}
 	}
-
+	var exitCode any
+	if result.Code != nil {
+		exitCode = *result.Code
+	}
+	logger.Log(ctx, level, "execution", "status", result.Status, "exit_code", exitCode, "duration_ms", duration)
 	return result, err
 }

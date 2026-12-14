@@ -18,7 +18,7 @@ func fixture(t *testing.T) *testServer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := newServer(root)
+	s := newServer(root, 0)
 	t.Cleanup(func() {
 		s.stop()
 		s.active.Wait()

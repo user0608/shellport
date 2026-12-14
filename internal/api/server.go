@@ -23,9 +23,9 @@ type server struct {
 	active   sync.WaitGroup
 }
 
-func newServer(root *os.Root) *server {
+func newServer(root *os.Root, timeout time.Duration) *server {
 	s := &server{token: auth.NewToken(), sessions: session.NewStore()}
-	s.mux = routes(s.sessions, root)
+	s.mux = routes(s.sessions, root, timeout)
 	return s
 }
 
@@ -55,7 +55,7 @@ func (s *server) stop() {
 	s.sessions.Close()
 }
 
-func Serve(ctx context.Context, address, dir, version string) error {
+func Serve(ctx context.Context, address, dir, version string, timeout time.Duration) error {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return err
@@ -66,7 +66,7 @@ func Serve(ctx context.Context, address, dir, version string) error {
 		return err
 	}
 	defer listener.Close()
-	s := newServer(root)
+	s := newServer(root, timeout)
 	httpServer := &http.Server{
 		Handler:           s,
 		ReadHeaderTimeout: 10 * time.Second,
