@@ -1,17 +1,32 @@
 # ShellPort
 
-Temporary Linux administration service. The current build prints a development message and exits.
+Temporary server administration service under development. The current CLI supports help and version reporting only.
 
 ## Build and run
 
-Requires Go 1.22 or later.
+Requires Go 1.22+ and GNU Make.
 
 ```sh
-go build -o shellport .
-./shellport
+make
+./shellport --version
+make install
 ```
 
-Install from source with `go install .`.
+Planned usage with explicit defaults:
+
+```sh
+shellport --port 18080 --bind 127.0.0.1 --dir .
+```
+
+## Release builds
+
+```sh
+make release VERSION=0.1.0
+```
+
+Requires `dpkg-deb` and `sha256sum`. Writes six binaries, two Debian packages, and `checksums.txt` to `dist/`.
+
+## Agent skill
 
 For OpenCode, copy `skills/shellport` into `~/.config/opencode/skills/`.
 
